@@ -1,0 +1,19 @@
+{
+  "name": "Flash Cam",
+  "short_name": "Flash Cam",
+  "description": "Camera overlay tool for aligning a reference image and capturing photos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
