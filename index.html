@@ -39,6 +39,26 @@ $('zoom').oninput=async()=>{try{await track.applyConstraints({advanced:[{zoom:+$
 $('flip').onclick=()=>{mirrored=!mirrored;video.style.transform=mirrored?'scaleX(-1)':'none'};
 $('grid').onclick=()=>{gridOn=!gridOn;stage.style.backgroundImage=gridOn?'linear-gradient(90deg,transparent 49.8%,#ffffff55 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#ffffff55 50%,transparent 50.2%)':'none';stage.style.backgroundSize='33.333% 33.333%';$('grid').textContent='Grid: '+(gridOn?'on':'off')};
 overlay.onpointerdown=e=>{if(overlay.hidden)return;drag={px:e.clientX,py:e.clientY,ox:x,oy:y};overlay.setPointerCapture(e.pointerId)};overlay.onpointermove=e=>{if(drag){x=drag.ox+e.clientX-drag.px;y=drag.oy+e.clientY-drag.py;update()}};overlay.onpointerup=overlay.onpointercancel=()=>drag=null;
-$('capture').onclick=()=>{if(!stream||!video.videoWidth)return;const c=document.createElement('canvas'),w=video.videoWidth,h=video.videoHeight;c.width=w;c.height=h;const ctx=c.getContext('2d');if(mirrored){ctx.translate(w,0);ctx.scale(-1,1)}ctx.drawImage(video,0,0,w,h);if(!overlay.hidden){const r=stage.getBoundingClientRect(),cx=w/2+x*w/r.width,cy=h/2+y*h/r.height,base=Math.min(w,h)*.75*scale,iw=overlay.naturalWidth,ih=overlay.naturalHeight,f=Math.min(base/iw,base/ih),dw=iw*f,dh=ih*f;ctx.save();ctx.globalAlpha=+$('opacity').value/100;ctx.translate(cx,cy);ctx.rotate(rotation*Math.PI/180);ctx.drawImage(overlay,-dw/2,-dh/2,dw,dh);ctx.restore()}c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='posecam-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Photo saved')},'image/jpeg',.94)};
+$('capture').onclick=()=>{
+if(!stream||!video.videoWidth)return;
+const r=stage.getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight;
+const cover=Math.max(r.width/vw,r.height/vh),cropW=r.width/cover,cropH=r.height/cover;
+const sx=(vw-cropW)/2,sy=(vh-cropH)/2;
+const c=document.createElement('canvas');c.width=Math.round(cropW);c.height=Math.round(cropH);
+const ctx=c.getContext('2d');
+if(mirrored){ctx.translate(c.width,0);ctx.scale(-1,1)}
+ctx.drawImage(video,sx,sy,cropW,cropH,0,0,c.width,c.height);
+if(!overlay.hidden){
+ctx.save();ctx.globalAlpha=+$('opacity').value/100;
+const baseW=Math.min(overlay.naturalWidth,r.width*.9,r.height*.9*overlay.naturalWidth/overlay.naturalHeight);
+const baseH=baseW*overlay.naturalHeight/overlay.naturalWidth;
+const factor=1/cover;
+ctx.translate(c.width/2+x*factor,c.height/2+y*factor);
+ctx.rotate(rotation*Math.PI/180);
+ctx.drawImage(overlay,-baseW*scale*factor/2,-baseH*scale*factor/2,baseW*scale*factor,baseH*scale*factor);
+ctx.restore();
+}
+c.toBlob(b=>{if(!b){toast('Could not create photo');return}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='posecam-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Photo saved')},'image/jpeg',.94);
+};
 window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}update();
 </script></body></html>
