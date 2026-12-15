@@ -7,6 +7,7 @@
 <main><section class="stage" id="stage"><video id="video" autoplay playsinline muted></video><img id="overlay" alt="Reference overlay" hidden><div class="empty" id="empty"><div><strong>See it. Align it. Capture it.</strong>Start your camera, then add a reference image.</div></div><div class="hint">Drag the reference image to position it</div></section>
 <div class="side">
 <section class="panel"><div class="row"><button class="primary" id="start">Start camera</button><button id="switch" disabled>Switch camera</button></div><div class="row"><label class="filebtn">Add reference<input id="file" type="file" accept="image/*"></label><button id="remove" disabled>Remove image</button></div><div class="row"><button class="primary" id="capture" disabled>Capture photo</button><button id="reset">Reset overlay</button></div><p class="small">Allow camera access when asked. Camera requires HTTPS. Photos are processed on your device.</p></section>
+<section class="panel"><b>Choose a pose</b><div class="row" style="margin-top:10px"><button data-pose="stand">Standing</button><button data-pose="side">Side pose</button></div><div class="row"><button data-pose="arms">Arms up</button><button data-pose="sit">Seated</button></div><p class="small">Tap a guide to place it over your camera. You can still upload your own reference photo.</p></section>
 <section class="panel"><div class="controls">
 <div class="control"><label>Opacity <b id="opacityVal">45%</b></label><input id="opacity" type="range" min="0" max="100" value="45"></div>
 <div class="control"><label>Image size <b id="scaleVal">100%</b></label><input id="scale" type="range" min="25" max="200" value="100"></div>
@@ -19,6 +20,17 @@ function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setT
 function update(){overlay.style.opacity=$('opacity').value/100;overlay.style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px)) scale('+scale+') rotate('+rotation+'deg)';$('opacityVal').textContent=$('opacity').value+'%';$('scaleVal').textContent=Math.round(scale*100)+'%';$('rotateVal').textContent=rotation+'°'}
 async function start(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('No camera API');stream?.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});video.srcObject=stream;await video.play();track=stream.getVideoTracks()[0];$('status').textContent='Camera ready';$('empty').hidden=true;$('capture').disabled=$('switch').disabled=$('flip').disabled=false;const c=track.getCapabilities?.();$('zoom').disabled=!c?.zoom;if(c?.zoom){$('zoom').min=c.zoom.min;$('zoom').max=Math.min(c.zoom.max,3)}}catch(e){toast('Camera unavailable. Check permission and use HTTPS.');$('status').textContent='Camera permission needed'}}
 $('start').onclick=start;$('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
+const poseShapes={
+stand:'<circle cx="100" cy="35" r="13"/><path d="M100 49 L100 112 M100 62 L68 92 M100 62 L132 92 M100 112 L76 170 M100 112 L124 170"/>',
+side:'<circle cx="104" cy="35" r="13"/><path d="M102 49 Q118 74 104 112 L96 145 M104 65 L78 94 M104 66 L126 88 M96 145 L82 174 M96 145 L120 168"/>',
+arms:'<circle cx="100" cy="35" r="13"/><path d="M100 49 L100 112 M100 62 L65 25 M65 25 L55 12 M100 62 L135 25 M135 25 L145 12 M100 112 L76 170 M100 112 L124 170"/>',
+sit:'<circle cx="100" cy="35" r="13"/><path d="M100 49 L100 100 L135 122 L166 122 M100 65 L70 90 M100 65 L130 90 M100 100 L78 130 L55 130 M135 122 L132 158 L160 158"/>'
+};
+document.querySelectorAll('[data-pose]').forEach(btn=>btn.onclick=()=>{
+const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190"><g fill="none" stroke="#a6ffcb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">'+poseShapes[btn.dataset.pose]+'</g></svg>';
+const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+overlay.onload=()=>URL.revokeObjectURL(url);overlay.src=url;overlay.hidden=false;$('remove').disabled=false;x=y=0;scale=1;rotation=0;$('scale').value=100;$('rotate').value=0;update();toast(btn.textContent+' guide added');
+});
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Choose an image');const url=URL.createObjectURL(f);overlay.onload=()=>URL.revokeObjectURL(url);overlay.src=url;overlay.hidden=false;$('remove').disabled=false;x=y=0;scale=1;rotation=0;$('scale').value=100;$('rotate').value=0;update();toast('Reference image added')};
 $('remove').onclick=()=>{overlay.hidden=true;overlay.removeAttribute('src');$('remove').disabled=true;$('file').value=''};
 $('reset').onclick=()=>{x=y=0;scale=1;rotation=0;$('scale').value=100;$('rotate').value=0;update()};
