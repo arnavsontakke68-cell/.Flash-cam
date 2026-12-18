@@ -47,7 +47,7 @@ ctx.rotate(rotation*Math.PI/180);
 ctx.drawImage(overlay,-baseW*scale*factor/2,-baseH*scale*factor/2,baseW*scale*factor,baseH*scale*factor);
 ctx.restore();
 }
-c.toBlob(b=>{if(!b){toast('Could not create photo');return}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='posecam-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Photo saved')},'image/jpeg',.94);
+c.toBlob(b=>{if(!b){toast('Could not create photo');return}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='posecam-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);overlay.hidden=true;$('status').textContent='Photo captured — reference hidden';toast('Photo saved — reference overlay hidden')},'image/jpeg',.94);
 };
 window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}update();
 </script></body></html>
